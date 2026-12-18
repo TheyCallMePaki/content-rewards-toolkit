@@ -1,0 +1,116 @@
+# ==========================================================
+# CAMPAIGN OVERRIDE TEMPLATE
+#
+# Copy to config/campaigns/<campaign-slug>.yaml for any campaign
+# with requirements that differ from config/editing.yaml.
+#
+# Only include keys you are overriding. Anything omitted falls
+# back to editing.yaml.
+#
+# PRIORITY RULE: if the campaign brief specifies exact wording,
+# tags, links, or watermark placement — reproduce it EXACTLY.
+# Getting disqualified over a missing required field costs more
+# than any creative gain. Only generate our own when the brief
+# is silent.
+# ==========================================================
+
+campaign:
+  name: ""                    # exact name — used in output filenames:
+                              #   "[CampaignName] clipping vid1"
+  platform: ""                # whop | clipreward | contentrewards | other
+  url: ""
+  game: ""                    # whatever game this campaign is for
+  status: pending_join        # pending_join | joined | active | ended | blacklisted
+
+payout:
+  # Do NOT assume a model — read it from the brief.
+  model: ""                   # per_view | cpm_tier | flat_fee | ad_rev_split
+  cpm_usd: null               # if cpm/per_view
+  flat_fee_usd: null          # if flat_fee
+  tiers: []                   # if cpm_tier, e.g. [{min_views: 0, cpm: 1.0}]
+  min_payout_usd: null
+  payout_notes: ""
+
+deadlines:
+  submission_deadline: ""     # YYYY-MM-DD
+  flag_days_before: 3
+
+# ---- Compliance: these gate whether we can run the campaign at all ----
+compliance:
+  ai_edited_content_allowed: null   # true | false | unknown
+                                    # false  -> campaign is EXCLUDED automatically
+                                    # unknown -> flagged for your manual review
+  required_disclosure_text: ""      # e.g. "#ad" or campaign-specified wording.
+                                    # LEGALLY REQUIRED on paid/branded deals.
+  required_links: []
+  required_hashtags: []
+  required_tags: []
+  watermark:
+    required: false
+    file: ""                        # path to supplied watermark asset
+    position: ""                    # exactly as the brief specifies
+    scale_percent: null
+  # Terms needing YOUR eyes, not auto-processing:
+  manual_review_flags:
+    exclusivity: ""
+    usage_rights: ""
+    other: ""
+  game_content_policy_checked: false
+  game_content_policy_notes: ""
+
+# ---- Footage source: confirm per campaign, never assume ----
+footage:
+  source: ""                  # campaign_provided | self_recorded
+  provided_url: ""            # Drive/VOD/stream link if campaign_provided
+  notes: ""
+
+# ---- Camera layout: how to crop this footage into a vertical frame ----
+# REQUIRED before anything can be rendered. Once per camera, not per clip.
+# How to measure the boxes: docs/layout-boxes.md
+#
+# crop=WIDTH:HEIGHT:X:Y  — x+width must fit inside source_width, and
+# y+height inside source_height. render.py refuses a box that doesn't;
+# ffmpeg would happily render the wrong rectangle instead.
+layout:
+  source_width: null            # ./bin/ffprobe -v error -select_streams v:0 \
+  source_height: null           #   -show_entries stream=width,height -of csv=p=0 <file>
+
+  speakers:
+    # At least one. Name them whatever you like — nothing reads the names.
+    # The TIGHTEST framing (smallest area) is used on the marked moment,
+    # so give each person at least two sizes. Aim for 9:16 crops.
+    #
+    # `face_box` is used ONLY to work out who is speaking, by measuring how
+    # much that patch changes frame to frame. It is never shown. Omit it
+    # for gameplay or any single-camera footage — then there is nobody to
+    # detect and the renderer just varies the framing on rhythm.
+    cam:
+      framings:
+        wide: ""                # e.g. crop=608:1080:656:0
+        tight: ""               # e.g. crop=470:835:725:63
+
+  # The "both people" shot: two crops stacked into one vertical frame,
+  # TOP PANEL FIRST. Only for two-person footage where a centre crop would
+  # lose both of them. Delete this block entirely otherwise.
+  # stack:
+  #   - "crop=1080:960:0:60"
+  #   - "crop=1080:960:840:60"
+
+# ---- Editing overrides (omit anything you're not changing) ----
+editing_overrides:
+  length:
+    hard_max_sec: null
+  ending:
+    cta:
+      required: false
+      text: ""
+
+# ---- Selection scoring (formula supplied by the operator at build step 7) ----
+scoring:
+  cpm_threshold_met: null
+  game_popularity: null       # 1-10
+  competitiveness: null       # 1-10, lower = less saturated
+  computed_priority: null
+  decision: ""                # join | skip  — REQUIRES explicit approval
+  decision_date: ""
+  decision_rationale: ""

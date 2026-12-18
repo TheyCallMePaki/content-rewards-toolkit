@@ -1,0 +1,11 @@
+campaign:
+  name: Sample campaign
+  status: pending_join
+
+compliance:
+  ai_edited_content_allowed: true
+  required_disclosure_text: '#ad'
+  required_tags: ['@samplecreator']
+  required_cta_text: Watch the full video on @samplecreator.
+  watermark:
+    required: false

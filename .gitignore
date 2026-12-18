@@ -1,0 +1,114 @@
+# ==========================================================
+# SECRETS — never commit. Highest priority section.
+# ==========================================================
+.env
+.env.*
+!.env.example
+client_secret*.json
+client_secrets*.json
+credentials*.json
+token*.json
+*_token.json
+# Per-channel tokens and their grant-date sidecars:
+#   youtube_token_offthemic.json, youtube_token.meta.json
+*_token*.json
+oauth*.json
+*.pem
+*.key
+*.p12
+
+# ==========================================================
+# MEDIA — large binaries, never in git
+# ==========================================================
+footage/inbox/*
+footage/backup/*
+footage/work/*
+pending_approval/*
+published/*
+!footage/inbox/.gitkeep
+!footage/backup/.gitkeep
+!footage/work/.gitkeep
+!pending_approval/.gitkeep
+!published/.gitkeep
+
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+*.wav
+*.mp3
+*.m4a
+*.srt
+*.vtt
+*.ass
+
+# Per-campaign raw footage is large. The brief and small assets
+# (watermarks, logos) ARE tracked — they're needed to reproduce a render
+# and to prove what the campaign required if a payout is ever disputed.
+campaigns/*/footage/*
+!campaigns/*/footage/.gitkeep
+
+# ==========================================================
+# WHISPER MODELS — large downloads, re-fetchable
+# ==========================================================
+models/*
+!models/.gitkeep
+*.bin
+
+# ==========================================================
+# TOOL BINARIES — ffmpeg/ffprobe/whisper live in the project so it
+# stays portable, but they are ~80MB each and re-downloadable.
+# scripts/install_tools.sh re-fetches them on a new machine.
+# ==========================================================
+bin/*
+!bin/.gitkeep
+*.zip
+
+# ==========================================================
+# PYTHON
+# ==========================================================
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# ==========================================================
+# RUNTIME LOGS — noisy, machine-specific.
+# NOTE: data/log.jsonl is deliberately NOT ignored — it is the
+# tax/earnings record and must be backed up. It never contains
+# credentials by design.
+# ==========================================================
+logs/*
+!logs/.gitkeep
+*.log
+
+# ==========================================================
+# macOS
+# ==========================================================
+.DS_Store
+.AppleDouble
+._*
+.Spotlight-V100
+.Trashes
+
+# ==========================================================
+# CAMPAIGN INTAKE — briefs and notes ARE tracked (small, valuable).
+# Supplied media is not.
+# ==========================================================
+campaigns/*/footage/*
+campaigns/*/assets/*
+!campaigns/*/footage/.gitkeep
+!campaigns/*/assets/.gitkeep
+
+# Render scratch: cut intermediates, raw motion data, cached transcripts.
+work/*
+!work/.gitkeep
+
+# ==========================================================
+# GENERATED — the status snapshot. Rewritten on every run of
+# src/status.py, and meaningless in a diff.
+# ==========================================================
+status.html

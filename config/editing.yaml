@@ -1,0 +1,250 @@
+# ==========================================================
+# EDITING STANDARD
+# Every clip the pipeline produces is rendered against these values.
+# Tune numbers here — never hardcode them in src/.
+#
+# A campaign can override any of these via config/campaigns/<name>.yaml
+# (see config/campaigns/_template.yaml).
+# ==========================================================
+
+output:
+  width: 1080
+  height: 1920           # 9:16 vertical
+  fps: 30
+  # MEASURED 2026-08-16, on the same 3 seconds of the same clip:
+  #   filters only, no encode      1.9s
+  #   filters + libx264 ultrafast  3.9s
+  #   filters + h264_videotoolbox  188s
+  #
+  # The hardware encoder is ~50x SLOWER than software here, not faster.
+  # The old comment claimed "~2x faster than software x264" -- that was
+  # assumed from the name, never timed, and it cost 30 minutes a clip.
+  # Do not switch back without timing it again on this machine.
+  video_codec: libx264
+  fallback_video_codec: libx264
+  # veryfast vs medium on the real graph: SSIM 0.998205 vs 0.998326 and
+  # 6.796 MB vs 6.776 MB -- a 0.012% quality difference for twice the
+  # time. Invisible, and YouTube re-encodes the upload anyway.
+  x264_preset: veryfast
+  video_bitrate: "8M"
+  audio_codec: aac
+  audio_bitrate: "192k"
+  container: mp4
+  faststart: true        # moves metadata to file start — required for streaming upload
+
+# ---- Hook: most visually loaded frame first, no intro ----
+hook:
+  max_seconds: 3.0
+  require_loaded_first_frame: true
+  allow_intro_card: false
+
+# ---- Cut rhythm ----
+pacing:
+  cut_every_min_sec: 2.0
+  cut_every_max_sec: 4.0
+  static_shot_hard_cap_sec: 7.0    # spec says 6-8; 7 is the enforced ceiling
+  # Small per-clip jitter so clips in one batch don't share identical rhythm.
+  # See platform_risk.structural_variation below.
+  rhythm_jitter_sec: 0.4
+
+# ---- Kill-moment treatment ----
+kill_moment:
+  impact_slowmo_rate: 0.5          # 0.5x on the impact frame
+  dead_time_speedup_rate: 1.75     # 1.5-2x between kills
+  freeze_frames: 3                 # freeze length on impact, in frames
+  zoom_punch:
+    from_percent: 100
+    to_percent: 115
+    duration_sec: 0.35
+  screen_shake:
+    enabled: true
+    amplitude_px: 12
+    duration_sec: 0.25
+
+# ---- Edit styles ----
+# Two named presets, layered over everything above by render.load_config.
+# A moment in config/moments/<slug>.yaml names one; a moment that names
+# none renders the standard above, unchanged, which is what the other
+# campaigns do.
+#
+# WHY THESE EXIST. The channel is at 0 subscribers and a clip earns
+# nothing under 1,000 views, so four clips are going out to find which
+# pacing actually holds attention. One global knob cannot render two
+# variants from one build, and hand-editing this file between clips would
+# leave no record of what each clip was.
+#
+# WHAT DELIBERATELY DOES NOT VARY: the hook block, and captions. The hook
+# is the single biggest driver of retention -- letting it move would
+# swamp the pacing difference these four clips exist to measure. Change
+# one thing at a time or the result means nothing.
+#
+# Both stay inside the 2-4s cut band the spec sets; calm sits at the top
+# of it, energy at the bottom. Neither exceeds static_shot_hard_cap_sec.
+styles:
+
+  calm:
+    # Let the idea land. Fewer cuts, no punch effects, nothing competing
+    # with what is being said.
+    pacing:
+      cut_every_min_sec: 3.5
+      cut_every_max_sec: 4.5
+      rhythm_jitter_sec: 0.3
+    kill_moment:
+      zoom_punch:
+        from_percent: 100
+        to_percent: 104        # barely there; 115 is a shove
+        duration_sec: 0.5
+      screen_shake:
+        enabled: false
+
+  energy:
+    # Keep the eye moving. Fast cuts and a visible punch on the marked
+    # moment -- the style most clip channels actually run.
+    pacing:
+      cut_every_min_sec: 2.0
+      cut_every_max_sec: 2.5
+      rhythm_jitter_sec: 0.5
+    kill_moment:
+      zoom_punch:
+        from_percent: 100
+        to_percent: 118
+        duration_sec: 0.3
+      screen_shake:
+        enabled: true
+        amplitude_px: 14
+        duration_sec: 0.25
+
+# ---- Text / captions ----
+# These values reach libass. Until 2026-08-14 they did not: render.py called
+# build_ass() without passing this block, so everything here was decoration
+# and the real numbers lived in src/captions.py. The two had drifted (64 vs
+# 92, outline 4 vs 7). Now they are wired, and this file is the truth.
+captions:
+  enabled: true
+  burn_in: true
+  whisper_model: base.en
+
+  font: "Arial Bold"
+  # MEASURED off one real frame, 2026-08-15, as a share of frame width:
+  #   92px (the old value) = 69%   -- too wide, covers the speaker
+  #   56px                 = 41%
+  #   72px                 = 53%   <- chosen
+  #   @mussy.02 reference  = ~30%
+  # 56px was NOT too small -- it was still wider than the reference. What
+  # it lost was contrast, on cream-on-cream footage. 72 with a real
+  # outline is the size the operator picked ("option D", 2026-08-15).
+  font_size: 72
+  kill_font_size: 84               # around the marked moment
+
+  # ASS colours are &HAABBGGRR -- alpha, then BLUE, GREEN, RED. NOT RGB.
+  # Karaoke fills from secondary TO primary, so primary is the colour a
+  # word turns AFTER it is spoken. Getting this backwards put the
+  # highlight on words not yet said -- see CONTEXT.md.
+  primary_color: "&H00FFFFFF"      # white
+  # Amber, sampled off @mussy.02's own captions: rgb(255,173,0).
+  # He colours roughly one caption in three this way.
+  highlight_color: "&H0000ADFF"    # #FFAD00 amber
+  outline_color: "&H00000000"      # black
+  back_color: "&H80000000"         # half-transparent black box
+  # @mussy.02 uses NO hard outline, just a soft shadow, and 2 was set to
+  # copy that. On OUR footage that failed: a cream sweater on a cream
+  # chair gives amber text almost nothing to sit against, and the captions
+  # went muddy. 7 is the old sticker-outline look; 5 is legible without it.
+  # If a campaign's footage is dark, 2 is worth trying again.
+  outline_width: 5
+  shadow: 3
+
+  # Safe zone, expressed the way ASS actually takes it.
+  # 5 = centred horizontally and vertically. The centre band is the only
+  # place clear of YouTube's top menu and bottom button furniture.
+  alignment: 5
+  margin_l: 120
+  margin_r: 220                    # wider: right edge holds like/comment/share
+  margin_v: 0
+
+  # Which style carries the clip outside the marked moment.
+  #   ChunkPop -- 1-3 words punch in and are replaced as a block
+  #   Karaoke  -- the phrase sits there and each word lights up as spoken
+  # ChunkPop since 2026-08-15: @mussy.02's whole edit is chunk replacement
+  # with no karaoke fill anywhere in it (docs/caption-reference.md).
+  # A value that is neither raises rather than falling back to a guess.
+  base_style: ChunkPop
+  # "chunk" colours the whole caption; "word" colours one word inside it.
+  # @mussy.02 colours whole chunks, so `chunk` was the measured copy.
+  # the operator picked `word` (option D, 2026-08-15): one amber word against
+  # white in the same line. That colour split inside one caption is what
+  # gave the old style its punch, and it is what `chunk` threw away.
+  emphasis_scope: word
+  # 1 = every caption gets its key word coloured, which is what option D
+  # showed and what the old style did. The "one in three" rate belongs
+  # with `chunk`, where a whole amber caption is loud enough that doing it
+  # every time would mean nothing. One amber WORD is quiet enough to
+  # repeat.
+  emphasis_every_n: 1
+
+  # 1-3 words on screen at a time is the current short-form convention;
+  # it gives the eye something to track and reads at a glance when muted.
+  max_words_per_chunk: 3
+  max_chars_per_chunk: 20
+  gap_split_sec: 0.6               # a longer pause ends the caption
+
+  kill_window_before_sec: 1.0
+  kill_window_after_sec: 2.0
+
+  pop_scale_percent: 118
+  pop_in_ms: 100
+  pop_out_ms: 200
+
+# ---- Audio: must carry the video muted ----
+audio:
+  normalize_loudness: true
+  target_lufs: -14                 # YouTube's normalization target
+  sfx:
+    impact_hit: true
+    whoosh_transitions: true
+    riser_pre_kill: true
+  # All SFX must be royalty-free and license-verified before use.
+  # Tracked in config/sfx_licenses.yaml (created when SFX are added).
+  license_check_required: true
+
+# ---- Ending ----
+ending:
+  mode: loop_to_hook               # loop_to_hook | punchline
+  allow_fade_to_black: false
+  allow_padding: false
+  cta:
+    max_count: 1
+    only_if_campaign_requires: true
+    placement_last_sec: 2.0
+
+# ---- Length ----
+length:
+  target_sec: 30
+  hard_max_sec: 59                 # YouTube Shorts ceiling
+  # the operator, 2026-08-20, after vid2 came out at 15.1s: "it was too short and
+  # it felt like it ended mid way ... vids can be 20 to 59 seconds max."
+  # Under 20s there is not enough room to open a thought and land it, so
+  # the clip reads as cut off even when it ends on a clean sentence.
+  hard_min_sec: 20
+
+# ---- Platform risk mitigation ----
+platform_risk:
+  structural_variation:
+    enabled: true
+    # Randomize within these bounds so batch clips aren't identical in shape.
+    vary_cut_timing_pct: 15
+    vary_zoom_target_pct: 5
+    vary_speed_ramp_pct: 10
+  upload_stagger:
+    enabled: true
+    min_gap_minutes: 90
+    max_gap_minutes: 240
+
+# ---- Final QA gate, run before a clip enters pending_approval ----
+qa:
+  check_safe_zone: true
+  check_duration_bounds: true
+  check_codec_against_youtube_spec: true
+  check_audio_present: true
+  check_resolution_exact: true
+  reject_on_failure: true          # never surface a failing clip for approval
