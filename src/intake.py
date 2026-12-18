@@ -61,7 +61,7 @@ DEFAULT_DROP_DIR = (
 )
 DEFAULT_STATE_PATH = PROJECT_ROOT / "data" / "state.json"
 DEFAULT_BACKUP_DIR = PROJECT_ROOT / "footage" / "backup"
-FFPROBE = PROJECT_ROOT / "bin" / "ffprobe"
+FFPROBE = Path(shutil.which("ffprobe") or PROJECT_ROOT / "bin" / "ffprobe")
 
 VIDEO_EXTENSIONS = {".mp4", ".mov", ".m4v", ".mkv", ".avi", ".webm"}
 
@@ -205,7 +205,7 @@ def probe_video(path: Path, ffprobe: Path = FFPROBE) -> VideoInfo:
     if not Path(ffprobe).exists():
         raise IntakeError(
             f"ffprobe is missing at {ffprobe}\n"
-            f"Fix: bash scripts/install_tools.sh"
+            "Install FFmpeg and add ffprobe to PATH."
         )
 
     result = subprocess.run(

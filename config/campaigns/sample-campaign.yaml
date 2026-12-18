@@ -9,3 +9,12 @@ compliance:
   required_cta_text: Watch the full video on @samplecreator.
   watermark:
     required: false
+
+layout:
+  source_width: 1920
+  source_height: 1080
+  speakers:
+    camera:
+      framings:
+        wide: 'crop=608:1080:656:0'
+        tight: 'crop=470:834:725:123'

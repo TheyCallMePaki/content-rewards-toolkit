@@ -28,6 +28,7 @@ scope.
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import time
 import urllib.request
@@ -35,8 +36,8 @@ from pathlib import Path
 from typing import List, Optional
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-FFMPEG = PROJECT_ROOT / "bin" / "ffmpeg"
-FFPROBE = PROJECT_ROOT / "bin" / "ffprobe"
+FFMPEG = Path(shutil.which("ffmpeg") or PROJECT_ROOT / "bin" / "ffmpeg")
+FFPROBE = Path(shutil.which("ffprobe") or PROJECT_ROOT / "bin" / "ffprobe")
 
 
 class SourceUnavailable(Exception):

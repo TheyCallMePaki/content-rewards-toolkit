@@ -636,6 +636,7 @@ def build_filtergraph(shots: List[Shot], *, layout: Layout, ass_path,
 
 
 import json          # noqa: E402
+import shutil        # noqa: E402
 import subprocess    # noqa: E402
 import sys           # noqa: E402
 from dataclasses import asdict  # noqa: E402
@@ -645,7 +646,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from captions import build_ass                                # noqa: E402
 from transcribe import Word, apply_corrections, transcribe    # noqa: E402
 
-FFMPEG = PROJECT_ROOT / "bin" / "ffmpeg"
+FFMPEG = Path(shutil.which("ffmpeg") or PROJECT_ROOT / "bin" / "ffmpeg")
 FONTS_DIR = "/System/Library/Fonts/Supplemental"
 
 # Face-motion sampling. 5 fps over a 32x32 grey thumbnail is enough to

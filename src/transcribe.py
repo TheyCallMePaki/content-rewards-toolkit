@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -30,7 +31,7 @@ from pathlib import Path
 from typing import Iterable, List, Optional, Sequence, Tuple
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-FFMPEG = PROJECT_ROOT / "bin" / "ffmpeg"
+FFMPEG = Path(shutil.which("ffmpeg") or PROJECT_ROOT / "bin" / "ffmpeg")
 WHISPER = "whisper-cli"
 DEFAULT_MODEL = PROJECT_ROOT / "models" / "ggml-base.en.bin"
 

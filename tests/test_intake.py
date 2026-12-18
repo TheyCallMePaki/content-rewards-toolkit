@@ -30,8 +30,8 @@ import intake  # noqa: E402
 from intake import IntakeError  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-FFMPEG = PROJECT_ROOT / "bin" / "ffmpeg"
-FFPROBE = PROJECT_ROOT / "bin" / "ffprobe"
+FFMPEG = Path(shutil.which("ffmpeg") or PROJECT_ROOT / "bin" / "ffmpeg")
+FFPROBE = intake.FFPROBE
 
 
 def make_video(path: Path, seconds: int = 1) -> None:
